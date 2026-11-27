@@ -14,7 +14,7 @@ export const tools: ToolItem[] = [
   {
     id: "json",
     name: "JSON 格式化",
-    description: "让乱糟糟的 JSON 立刻排队站好",
+    description: "格式化、压缩、键排序与转义，实时错误定位",
     category: "开发工具",
     href: "/tools#json",
     icon: "Braces",
@@ -25,7 +25,7 @@ export const tools: ToolItem[] = [
   {
     id: "timestamp",
     name: "时间戳转换",
-    description: "秒级、毫秒级时间戳和本地时间双向转换",
+    description: "实时 Unix 时钟，秒/毫秒与本地/ISO 双向转换",
     category: "开发工具",
     href: "/tools#timestamp",
     icon: "Clock3",
@@ -36,7 +36,7 @@ export const tools: ToolItem[] = [
   {
     id: "base64",
     name: "Base64 编解码",
-    description: "Base64 编码解码来回切换",
+    description: "支持中文 UTF-8 与 URL-Safe 模式的双向编解码",
     category: "编码转换",
     href: "/tools#base64",
     icon: "Binary",
@@ -47,7 +47,7 @@ export const tools: ToolItem[] = [
   {
     id: "url",
     name: "URL 编解码",
-    description: "中文 URL 和 query 参数不再打结",
+    description: "URL 编解码与 Query 参数结构化拆解",
     category: "编码转换",
     href: "/tools#url",
     icon: "Link",
@@ -57,8 +57,8 @@ export const tools: ToolItem[] = [
   },
   {
     id: "uuid",
-    name: "UUID 生成",
-    description: "随手生成测试 ID，不用再去翻工具站",
+    name: "UUID / ID 生成",
+    description: "批量生成 UUID v4、NanoID 与短 ID，支持大小写定制",
     category: "开发工具",
     href: "/tools#uuid",
     icon: "Fingerprint",
@@ -68,8 +68,8 @@ export const tools: ToolItem[] = [
   },
   {
     id: "hash",
-    name: "SHA-256 摘要",
-    description: "在浏览器本地算文本摘要",
+    name: "多算法哈希摘要",
+    description: "本地计算文本或文件的 MD5 / SHA-1 / SHA-256 / SHA-512",
     category: "开发工具",
     href: "/tools#hash",
     icon: "Hash",
@@ -80,7 +80,7 @@ export const tools: ToolItem[] = [
   {
     id: "jwt-decoder",
     name: "JWT 解码器",
-    description: "解码 Header/Payload，查看过期时间并验证 HMAC 签名",
+    description: "实时解码 Header/Payload，检查过期状态与 HMAC 签名",
     category: "开发工具",
     href: "/tools#jwt-decoder",
     icon: "KeyRound",
@@ -90,8 +90,8 @@ export const tools: ToolItem[] = [
   },
   {
     id: "text-stats",
-    name: "文本统计",
-    description: "字数、段落数、阅读时间一次看完",
+    name: "文本统计与清洗",
+    description: "字数、段落、字节与阅读时间统计，支持去重与清洗",
     category: "文本处理",
     href: "/tools#text-stats",
     icon: "Pilcrow",
@@ -102,7 +102,7 @@ export const tools: ToolItem[] = [
   {
     id: "regex",
     name: "正则测试",
-    description: "正则写完先试试，别让它偷偷捣乱",
+    description: "实时匹配高亮、捕获组查看、替换预览与常用预设",
     category: "文本处理",
     href: "/tools#regex",
     icon: "Regex",
@@ -113,7 +113,7 @@ export const tools: ToolItem[] = [
   {
     id: "colors",
     name: "颜色速查",
-    description: "把常用颜色和 token 放在手边",
+    description: "站点主题 Token 实时取色与精选 UI 配色卡",
     category: "设计辅助",
     href: "/tools#colors",
     icon: "Palette",
@@ -124,7 +124,7 @@ export const tools: ToolItem[] = [
   {
     id: "code-formatter",
     name: "代码格式化",
-    description: "支持多种编程语言的美化压缩处理",
+    description: "支持 TS / JS / JSON / HTML / CSS / MD / YAML / SQL",
     category: "开发工具",
     href: "/tools#code-formatter",
     icon: "Code2",
@@ -135,7 +135,7 @@ export const tools: ToolItem[] = [
   {
     id: "qrcode-generator",
     name: "二维码生成",
-    description: "文本和 URL 一键转二维码，自定义颜色和大小",
+    description: "单个或批量生成二维码，支持容错率、复制与 SVG/PNG 导出",
     category: "设计辅助",
     href: "/tools#qrcode-generator",
     icon: "QrCode",
@@ -146,18 +146,18 @@ export const tools: ToolItem[] = [
   {
     id: "prompts",
     name: "Prompt 抽屉",
-    description: "常用提示词先占个抽屉位",
+    description: "本地持久化提示词管理，支持变量插槽与模板搜索",
     category: "AI",
     href: "/tools#prompts",
     icon: "Sparkles",
     featured: false,
     internal: true,
-    status: "draft",
+    status: "ready",
   },
   {
     id: "cron-parser",
     name: "Crontab 解析",
-    description: "解析 cron 表达式，计算执行时间和中文描述",
+    description: "解析 5 段式 cron，提供中文解读与最近执行时间",
     category: "开发工具",
     href: "/tools#cron-parser",
     icon: "Clock",
@@ -168,7 +168,7 @@ export const tools: ToolItem[] = [
   {
     id: "image-convert",
     name: "图片格式转换",
-    description: "支持 PNG、JPG、WebP 互转，压缩和 Base64 导出",
+    description: "拖拽或粘贴图片，PNG / JPG / WebP 互转、缩放与压缩",
     category: "设计辅助",
     href: "/tools#image-convert",
     icon: "Image",
@@ -179,7 +179,7 @@ export const tools: ToolItem[] = [
   {
     id: "base64-image",
     name: "Base64 图片转换",
-    description: "图片和 Base64 编码互转，支持拖拽上传",
+    description: "支持拖拽粘贴，图片与 Base64 互转并导出 CSS / HTML",
     category: "设计辅助",
     href: "/tools#base64-image",
     icon: "FileImage",
@@ -189,8 +189,8 @@ export const tools: ToolItem[] = [
   },
   {
     id: "color-converter",
-    name: "颜色转换器",
-    description: "RGB ↔ HEX ↔ HSL 颜色格式实时转换，支持渐变生成",
+    name: "颜色转换与渐变",
+    description: "HEX / RGB / HSL 实时互转、WCAG 对比度与渐变生成",
     category: "设计辅助",
     href: "/tools#color-converter",
     icon: "Palette",
@@ -201,7 +201,7 @@ export const tools: ToolItem[] = [
   {
     id: "diff-tool",
     name: "文本对比",
-    description: "对比两段文本差异，高亮显示新增、删除、修改的行",
+    description: "分栏与统一视图 Diff，支持忽略大小写与空白差异",
     category: "文本处理",
     href: "/tools#diff-tool",
     icon: "GitCompare",

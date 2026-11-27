@@ -1,3 +1,13 @@
+---
+title: "tmux 常用命令指南"
+description: "终端复用工具 tmux 的核心优势、安装方法与常用会话/窗口/面板管理命令整理"
+pubDate: 2026-09-02
+tags: ["Linux", "tmux", "命令行"]
+category: "技术笔记"
+draft: false
+visibility: "public"
+---
+
 tmux（Terminal Multiplexer）是一个终端复用工具，它允许你在单个终端窗口中创建多个虚拟终端会话，并能保持这些会话在后台运行。与直接使用终端相比，tmux 提供了更强大的会话管理功能。
 
 **核心优势**：

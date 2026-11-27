@@ -1,8 +1,10 @@
 ---
 import { getCollection } from "astro:content";
 import Icon from "@/components/Icon.astro";
-import { projects } from "@/data/projects";
+import { getProjects } from "@/lib/github-projects";
 import { siteConfig } from "@/data/site";
+
+const { projects } = await getProjects();
 
 const posts = (await getCollection("blog"))
   .filter((post) => !post.data.draft && post.data.visibility === "public")
@@ -150,7 +152,7 @@ const stats = [
                 <span aria-hidden="true"><Icon name={item.icon} size={24} strokeWidth={2.1} /></span>
                 <b>{item.label}</b>
               </dt>
-              <dd>{item.value}</dd>
+              <dd data-footer-project-count={item.label === "项目" ? "true" : undefined}>{item.value}</dd>
             </div>
           ))}
         </dl>

@@ -6,11 +6,14 @@ import ArticleCard from "@/components/ArticleCard.astro";
 import ProjectCard from "@/components/ProjectCard.astro";
 import ToolFavoriteCard from "@/components/ToolFavoriteCard.astro";
 import { favorites } from "@/data/favorites";
-import { projects } from "@/data/projects";
 import { dailyQuotes } from "@/data/dailyQuotes";
 import { siteConfig, nowItems } from "@/data/site";
 import { tools } from "@/data/tools";
+import { getProjects } from "@/lib/github-projects";
 import { getReadingMinutes } from "@/lib/reading-time";
+
+const projectFeed = await getProjects();
+const projects = projectFeed.projects;
 
 const posts = (await getCollection("blog"))
   .filter((post) => !post.data.draft && post.data.visibility === "public")
@@ -57,7 +60,7 @@ const formatNoteTime = (date: Date) =>
         </div>
         <dl>
           <div><dt>文章</dt><dd>{posts.length}</dd></div>
-          <div><dt>项目</dt><dd>{projects.length}</dd></div>
+          <div><dt>项目</dt><dd data-home-project-count>{projects.length}</dd></div>
           <div><dt>工具</dt><dd>{tools.length}</dd></div>
         </dl>
       </aside>
@@ -292,6 +295,22 @@ const formatNoteTime = (date: Date) =>
       initHomeTypewriter();
       document.addEventListener("astro:page-load", initHomeTypewriter);
       document.addEventListener("astro:after-swap", initHomeTypewriter);
+
+      async function syncHomeProjectCounts() {
+        try {
+          const response = await fetch("/api/github/projects");
+          if (!response.ok) return;
+          const payload = await response.json();
+          if (payload?.source !== "github" || !Array.isArray(payload.projects)) return;
+          const total = String(payload.projects.length);
+          document.querySelectorAll("[data-home-project-count], [data-footer-project-count]").forEach((el) => {
+            el.textContent = total;
+          });
+        } catch {
+          // Keep static/fallback values silently.
+        }
+      }
+      syncHomeProjectCounts();
     </script>
   </div>
 </BaseLayout>

@@ -2,19 +2,41 @@
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import Icon from "@/components/Icon.astro";
 import ProjectCard from "@/components/ProjectCard.astro";
-import { projects } from "@/data/projects";
+import { getProjects } from "@/lib/github-projects";
 
-const techTags = Array.from(new Set(projects.flatMap((p) => p.tags ?? [])));
-const categoryCount = Array.from(new Set(projects.map((p) => p.category))).length;
+export const prerender = false;
+
+const feed = await getProjects();
+const projects = feed.projects;
+
+Astro.response.headers.set(
+  "Cache-Control",
+  feed.source === "github"
+    ? "public, max-age=180, s-maxage=600, stale-while-revalidate=3600"
+    : "public, max-age=60, s-maxage=60",
+);
+
+const categories = Array.from(new Set(projects.map((p) => p.category)));
+const techTags = Array.from(new Set(projects.flatMap((p) => p.tags ?? p.techStack ?? [])));
+const activeCount = projects.filter((p) => p.status === "维护中").length;
+const syncedTimeLabel = feed.fetchedAt
+  ? new Intl.DateTimeFormat("zh-CN", {
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false,
+    }).format(new Date(feed.fetchedAt))
+  : "";
 ---
 
-<BaseLayout title="项目" description="Marchen 的项目、实验和有趣的小东西">
-  <div class="page-shell page">
+<BaseLayout title="项目" description="Marchen 的 GitHub 开源项目、实验和有趣的小东西">
+  <div class="page-shell page" data-projects-page>
     <section class="page-intro">
       <div>
         <p class="eyebrow">Projects</p>
         <h1>项目</h1>
-        <p>从想法到成品的过程都放在这里，有做好的、有还在磨的，每一步都是认真的</p>
+        <p>自动同步 GitHub 个人公开仓库，读取失败时自动切换本地兜底清单，保留每个想法从原型到成品的轨迹</p>
       </div>
       <aside class="intro-note">
         <span>想到就动手试试</span>
@@ -29,25 +51,77 @@ const categoryCount = Array.from(new Set(projects.map((p) => p.category))).lengt
       </aside>
     </section>
 
+    <section class="project-toolbar" aria-label="项目筛选与排序">
+      <div class="filter-pills" role="group" aria-label="按分类筛选">
+        <button class="filter-pill is-active" type="button" data-project-category="all">
+          全部 <small>{projects.length}</small>
+        </button>
+        {
+          categories.map((category) => (
+            <button class="filter-pill" type="button" data-project-category={category}>
+              {category} <small>{projects.filter((p) => p.category === category).length}</small>
+            </button>
+          ))
+        }
+      </div>
+      <div class="sort-pills" role="group" aria-label="排序方式">
+        <button class="sort-pill is-active" type="button" data-project-sort="default">综合推荐</button>
+        <button class="sort-pill" type="button" data-project-sort="stars">最多 Star</button>
+        <button class="sort-pill" type="button" data-project-sort="updated">最近更新</button>
+      </div>
+    </section>
+
     <section class="project-layout">
-      <div class="project-list">
-        {projects.map((project) => <ProjectCard project={project} variant="page" />)}
+      <div class="project-list-wrap">
+        <div class="project-list" data-project-list>
+          {projects.map((project, index) => <ProjectCard project={project} variant="page" index={index} />)}
+        </div>
+        <p class="empty-filter" data-project-empty hidden>当前筛选条件下暂无匹配项目，点「全部」查看所有仓库。</p>
       </div>
 
       <aside class="project-rail">
+        <div class="rail-card sync-card">
+          <h3><Icon name="Github" size={16} /> 仓库同步</h3>
+          <div class:list={["sync-badge", feed.source === "github" ? "is-live" : "is-fallback"]}>
+            <span class="sync-dot" aria-hidden="true"></span>
+            <strong>{feed.source === "github" ? "已自动同步 GitHub" : "使用本地兜底数据"}</strong>
+          </div>
+          <p class="sync-meta">
+            来源：
+            <a href={`https://github.com/${feed.owner}`} target="_blank" rel="noreferrer">@{feed.owner}</a>
+            {syncedTimeLabel && <> · {syncedTimeLabel}</>}
+          </p>
+          {
+            feed.source === "fallback" && feed.fallbackReason && (
+              <p class="sync-reason">兜底原因：{feed.fallbackReason}</p>
+            )
+          }
+          <button class="sync-refresh" type="button" data-github-refresh>
+            <Icon name="RefreshCw" size={14} /> 刷新 GitHub 仓库
+          </button>
+          <p class="sync-feedback" data-sync-feedback aria-live="polite"></p>
+        </div>
+
         <div class="rail-card">
           <h3><Icon name="BarChart3" size={16} /> 项目概览</h3>
           <dl>
-            <div><dt>总数</dt><dd>{projects.length}</dd></div>
-            <div><dt>分类</dt><dd>{categoryCount}</dd></div>
-            <div><dt>维护中</dt><dd>{projects.filter((p) => p.status === "维护中").length}</dd></div>
+            <div><dt>开源仓库</dt><dd>{projects.length}</dd></div>
+            <div><dt>累计 Star</dt><dd>{feed.totalStars}</dd></div>
+            <div><dt>分类</dt><dd>{categories.length}</dd></div>
+            <div><dt>维护中</dt><dd>{activeCount}</dd></div>
           </dl>
         </div>
 
         <div class="rail-card">
           <h3><Icon name="Tags" size={16} /> 技术标签</h3>
           <div class="tag-cloud">
-            {techTags.slice(0, 12).map((tag) => <span>{tag}</span>)}
+            {
+              techTags.slice(0, 14).map((tag) => (
+                <button type="button" class="tag-filter" data-project-tag={tag.toLowerCase()}>
+                  {tag}
+                </button>
+              ))
+            }
           </div>
         </div>
 
@@ -58,12 +132,134 @@ const categoryCount = Array.from(new Set(projects.map((p) => p.category))).lengt
       </aside>
     </section>
   </div>
+
+  <script>
+    function initProjectsPage() {
+      const root = document.querySelector("[data-projects-page]");
+      if (!(root instanceof HTMLElement) || root.dataset.ready === "true") return;
+      root.dataset.ready = "true";
+
+      const list = root.querySelector("[data-project-list]");
+      const empty = root.querySelector("[data-project-empty]");
+      const categoryButtons = Array.from(root.querySelectorAll("[data-project-category]"));
+      const sortButtons = Array.from(root.querySelectorAll("[data-project-sort]"));
+      const tagButtons = Array.from(root.querySelectorAll("[data-project-tag]"));
+      const refreshButton = root.querySelector("[data-github-refresh]");
+      const syncFeedback = root.querySelector("[data-sync-feedback]");
+      if (!(list instanceof HTMLElement)) return;
+
+      const cards = Array.from(list.querySelectorAll("[data-project-card]")).filter(
+        (el): el is HTMLElement => el instanceof HTMLElement,
+      );
+
+      let activeCategory = "all";
+      let activeTag = "";
+      let activeSort = "default";
+
+      const updateView = () => {
+        categoryButtons.forEach((btn) => {
+          btn.classList.toggle("is-active", btn instanceof HTMLElement && btn.dataset.projectCategory === activeCategory);
+        });
+        sortButtons.forEach((btn) => {
+          btn.classList.toggle("is-active", btn instanceof HTMLElement && btn.dataset.projectSort === activeSort);
+        });
+        tagButtons.forEach((btn) => {
+          btn.classList.toggle("is-active", btn instanceof HTMLElement && btn.dataset.projectTag === activeTag);
+        });
+
+        const sorted = [...cards].sort((a, b) => {
+          if (activeSort === "stars") {
+            const diff = Number(b.dataset.stars ?? 0) - Number(a.dataset.stars ?? 0);
+            if (diff !== 0) return diff;
+          } else if (activeSort === "updated") {
+            const diff = Number(b.dataset.updated ?? 0) - Number(a.dataset.updated ?? 0);
+            if (diff !== 0) return diff;
+          }
+          return Number(a.dataset.index ?? 0) - Number(b.dataset.index ?? 0);
+        });
+
+        let visibleCount = 0;
+        sorted.forEach((card) => {
+          const matchCategory = activeCategory === "all" || card.dataset.category === activeCategory;
+          const cardTags = (card.dataset.tags ?? "").split(",").filter(Boolean);
+          const matchTag = !activeTag || cardTags.includes(activeTag);
+          const visible = matchCategory && matchTag;
+          card.hidden = !visible;
+          if (visible) visibleCount += 1;
+          list.append(card);
+        });
+
+        if (empty instanceof HTMLElement) {
+          empty.hidden = visibleCount > 0;
+        }
+      };
+
+      categoryButtons.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          if (!(btn instanceof HTMLElement)) return;
+          activeCategory = btn.dataset.projectCategory ?? "all";
+          if (activeCategory === "all") activeTag = "";
+          updateView();
+        });
+      });
+
+      sortButtons.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          if (!(btn instanceof HTMLElement)) return;
+          activeSort = btn.dataset.projectSort ?? "default";
+          updateView();
+        });
+      });
+
+      tagButtons.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          if (!(btn instanceof HTMLElement)) return;
+          const next = btn.dataset.projectTag ?? "";
+          activeTag = activeTag === next ? "" : next;
+          updateView();
+        });
+      });
+
+      if (refreshButton instanceof HTMLButtonElement) {
+        refreshButton.addEventListener("click", async () => {
+          refreshButton.disabled = true;
+          refreshButton.classList.add("is-loading");
+          if (syncFeedback instanceof HTMLElement) {
+            syncFeedback.textContent = "正在从 GitHub 拉取最新仓库...";
+          }
+          try {
+            const res = await fetch("/api/github/projects?refresh=1");
+            const data = await res.json();
+            if (syncFeedback instanceof HTMLElement) {
+              syncFeedback.textContent =
+                data?.source === "github"
+                  ? `已同步 ${data.projects?.length ?? 0} 个仓库，正在刷新视图...`
+                  : "GitHub 暂不可达，已保留兜底数据。";
+            }
+            if (data?.source === "github") {
+              window.setTimeout(() => window.location.reload(), 380);
+            }
+          } catch {
+            if (syncFeedback instanceof HTMLElement) {
+              syncFeedback.textContent = "请求失败，已继续使用当前列表。";
+            }
+          } finally {
+            refreshButton.disabled = false;
+            refreshButton.classList.remove("is-loading");
+          }
+        });
+      }
+    }
+
+    initProjectsPage();
+    document.addEventListener("astro:page-load", initProjectsPage);
+  </script>
 </BaseLayout>
 
 <style>
   .page {
     display: grid;
-    gap: 24px;
+    gap: 20px;
   }
 
   .private-action-row {
@@ -78,12 +274,73 @@ const categoryCount = Array.from(new Set(projects.map((p) => p.category))).lengt
     margin: 0;
   }
 
+  .project-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border-soft);
+  }
+
+  .filter-pills,
+  .sort-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    align-items: center;
+  }
+
+  .filter-pill,
+  .sort-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--surface-strong);
+    padding: 5px 10px;
+    color: var(--ink-2);
+    font-size: 0.8rem;
+    font-weight: 800;
+    transition: border-color 160ms ease-out, background 160ms ease-out, color 160ms ease-out;
+  }
+
+  .filter-pill small {
+    color: var(--muted);
+    font-size: 0.72rem;
+    font-weight: 900;
+  }
+
+  .filter-pill:hover,
+  .sort-pill:hover {
+    border-color: var(--line-blue);
+    color: var(--blue);
+  }
+
+  .filter-pill.is-active,
+  .sort-pill.is-active {
+    border-color: var(--blue);
+    background: var(--blue);
+    color: var(--on-accent);
+  }
+
+  .filter-pill.is-active small {
+    color: inherit;
+    opacity: 0.85;
+  }
+
   .project-layout {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 260px;
+    grid-template-columns: minmax(0, 1fr) 264px;
     gap: 28px;
     align-items: start;
     padding-bottom: 5px;
+  }
+
+  .project-list-wrap {
+    min-width: 0;
   }
 
   .project-list {
@@ -92,15 +349,25 @@ const categoryCount = Array.from(new Set(projects.map((p) => p.category))).lengt
     gap: 0 26px;
   }
 
+  .empty-filter {
+    margin: 24px 0;
+    padding: 20px;
+    border: 1px dashed var(--border);
+    border-radius: 8px;
+    color: var(--muted);
+    text-align: center;
+    font-size: 0.9rem;
+  }
+
   .project-rail {
     position: sticky;
     top: 94px;
     display: grid;
-    gap: 20px;
+    gap: 18px;
   }
 
   .rail-card {
-    padding: 16px 0;
+    padding: 14px 0;
     border-bottom: 1px solid var(--border-soft);
   }
 
@@ -110,6 +377,73 @@ const categoryCount = Array.from(new Set(projects.map((p) => p.category))).lengt
     gap: 8px;
     margin: 0 0 12px;
     font-size: 0.95rem;
+  }
+
+  .sync-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 4px 10px;
+    font-size: 0.76rem;
+    background: var(--surface-strong);
+  }
+
+  .sync-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #16a56c;
+    box-shadow: 0 0 0 3px rgba(22, 165, 108, 0.18);
+  }
+
+  .sync-badge.is-fallback .sync-dot {
+    background: var(--orange);
+    box-shadow: 0 0 0 3px rgba(255, 122, 47, 0.2);
+  }
+
+  .sync-meta,
+  .sync-reason,
+  .sync-feedback {
+    margin: 8px 0 0;
+    color: var(--muted);
+    font-size: 0.78rem;
+    line-height: 1.5;
+  }
+
+  .sync-meta a {
+    color: var(--blue);
+    font-weight: 800;
+  }
+
+  .sync-refresh {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 10px;
+    border: 1px solid var(--tag-border);
+    border-radius: 6px;
+    background: var(--blue-soft);
+    padding: 6px 10px;
+    color: var(--blue);
+    font-size: 0.78rem;
+    font-weight: 800;
+    transition: border-color 160ms ease-out, background 160ms ease-out;
+  }
+
+  .sync-refresh:hover {
+    border-color: var(--blue);
+  }
+
+  .sync-refresh.is-loading :global(svg) {
+    animation: spin-sync 900ms linear infinite;
+  }
+
+  @keyframes spin-sync {
+    to {
+      transform: rotate(360deg);
+    }
   }
 
   dl {
@@ -140,13 +474,26 @@ const categoryCount = Array.from(new Set(projects.map((p) => p.category))).lengt
     gap: 7px;
   }
 
-  .tag-cloud span {
+  .tag-filter {
     border: 1px solid var(--border);
     border-radius: 5px;
+    background: transparent;
     padding: 3px 8px;
     color: var(--ink-2);
     font-size: 0.74rem;
     font-weight: 800;
+    transition: border-color 160ms ease-out, background 160ms ease-out, color 160ms ease-out;
+  }
+
+  .tag-filter:hover {
+    border-color: var(--line-blue);
+    color: var(--blue);
+  }
+
+  .tag-filter.is-active {
+    border-color: var(--blue);
+    background: var(--blue);
+    color: var(--on-accent);
   }
 
   .rail-quote {

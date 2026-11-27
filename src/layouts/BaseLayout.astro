@@ -197,6 +197,13 @@ const pageTitle = title.includes("Marchen") ? title : `${title} | Marchen`;
           image.dataset.marchenImageReady = "true";
           image.addEventListener("load", markLoaded);
           image.addEventListener("error", () => {
+            const fallbackSrc = image.dataset.fallbackSrc;
+            if (fallbackSrc && image.dataset.mediaFallbackApplied !== "true") {
+              image.dataset.mediaFallbackApplied = "true";
+              image.dataset.mediaSrc = fallbackSrc;
+              image.src = fallbackSrc;
+              return;
+            }
             image.dataset.mediaState = "error";
           });
 

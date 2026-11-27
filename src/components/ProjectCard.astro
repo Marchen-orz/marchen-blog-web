@@ -1,27 +1,37 @@
 ---
 import Icon from "@/components/Icon.astro";
+import type { ProjectItem } from "@/lib/github-projects";
 
 interface Props {
-  project: {
-    name: string;
-    description: string;
-    techStack: string[];
-    cover: string;
-    github: string;
-    demo: string;
-    status: string;
-  };
+  project: ProjectItem;
   variant?: "home" | "page";
+  index?: number;
 }
 
-const { project, variant = "home" } = Astro.props;
+const { project, variant = "home", index = 0 } = Astro.props;
 const hasDemo = Boolean(project.demo && project.demo !== "#");
 const hasGithub = Boolean(project.github && project.github !== "#");
 const targetHref = hasDemo ? project.demo : hasGithub ? project.github : "/projects";
 const isExternal = (href: string) => href.startsWith("http");
+const stars = typeof project.stars === "number" ? project.stars : 0;
+const forks = typeof project.forks === "number" ? project.forks : 0;
+const updatedTimestamp = project.updatedAt ? new Date(project.updatedAt).getTime() : 0;
+const formattedDate =
+  project.updatedAt && Number.isFinite(updatedTimestamp) && updatedTimestamp > 0
+    ? new Intl.DateTimeFormat("zh-CN", { year: "numeric", month: "2-digit" }).format(new Date(updatedTimestamp))
+    : "";
+const tags = project.tags?.length ? project.tags : project.techStack;
 ---
 
-<article class:list={["project-card", `project-card-${variant}`]}>
+<article
+  class:list={["project-card", `project-card-${variant}`]}
+  data-project-card
+  data-index={index}
+  data-category={project.category}
+  data-stars={stars}
+  data-updated={Number.isFinite(updatedTimestamp) ? updatedTimestamp : 0}
+  data-tags={tags.join(",").toLowerCase()}
+>
   <a
     class="project-hitbox"
     href={targetHref}
@@ -38,12 +48,41 @@ const isExternal = (href: string) => href.startsWith("http");
     aria-label={`查看项目：${project.name}`}
     tabindex="-1"
   >
-    <img src="/images/image-placeholder.svg" data-media-src={project.cover} alt={`${project.name} 项目截图`} loading="lazy" />
+    <img
+      src="/images/image-placeholder.svg"
+      data-media-src={project.cover}
+      data-fallback-src="/images/project-default.svg"
+      alt={`${project.name} 项目截图`}
+      loading="lazy"
+    />
   </a>
 
   <div class="content">
     <div class="topline">
-      <span class="status">{project.status}</span>
+      <span class="meta-group">
+        <span class:list={["status", project.status === "已归档" && "is-archived"]}>{project.status}</span>
+        {
+          stars > 0 && (
+            <span class="repo-metric" title={`${stars} Stars`}>
+              <Icon name="Star" size={13} />
+              {stars}
+            </span>
+          )
+        }
+        {
+          variant === "page" && forks > 0 && (
+            <span class="repo-metric" title={`${forks} Forks`}>
+              <Icon name="GitFork" size={13} />
+              {forks}
+            </span>
+          )
+        }
+        {
+          variant === "page" && formattedDate && (
+            <span class="repo-date" title={`最近更新：${formattedDate}`}>{formattedDate}</span>
+          )
+        }
+      </span>
       <span class="actions">
         {
           hasDemo && (
@@ -89,6 +128,10 @@ const isExternal = (href: string) => href.startsWith("http");
       border-color 180ms ease-out;
   }
 
+  .project-card[hidden] {
+    display: none;
+  }
+
   .project-hitbox {
     position: absolute;
     z-index: 1;
@@ -132,6 +175,7 @@ const isExternal = (href: string) => href.startsWith("http");
   }
 
   .topline,
+  .meta-group,
   .actions,
   .stack {
     display: flex;
@@ -144,10 +188,39 @@ const isExternal = (href: string) => href.startsWith("http");
     justify-content: space-between;
   }
 
+  .meta-group {
+    gap: 7px;
+  }
+
   .status {
     color: var(--orange);
     font-size: 0.76rem;
     font-weight: 900;
+  }
+
+  .status.is-archived {
+    color: var(--muted);
+  }
+
+  .repo-metric {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    border: 1px solid var(--border-soft);
+    border-radius: 999px;
+    background: var(--surface-soft);
+    padding: 1px 7px;
+    color: var(--ink-2);
+    font-size: 0.72rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .repo-date {
+    color: var(--muted);
+    font-size: 0.72rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
   }
 
   h3 {
