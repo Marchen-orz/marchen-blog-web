@@ -15,6 +15,11 @@ const targetHref = hasDemo ? project.demo : hasGithub ? project.github : "/proje
 const isExternal = (href: string) => href.startsWith("http");
 const stars = typeof project.stars === "number" ? project.stars : 0;
 const forks = typeof project.forks === "number" ? project.forks : 0;
+const contributions = typeof project.contributions === "number" ? project.contributions : 0;
+const relation = project.relation === "contributed" ? "contributed" : "owned";
+const isContributed = relation === "contributed";
+const roleLabel = project.role || (isContributed ? "开源贡献" : "");
+const repoFullName = project.repoFullName || "";
 const updatedTimestamp = project.updatedAt ? new Date(project.updatedAt).getTime() : 0;
 const formattedDate =
   project.updatedAt && Number.isFinite(updatedTimestamp) && updatedTimestamp > 0
@@ -24,9 +29,10 @@ const tags = project.tags?.length ? project.tags : project.techStack;
 ---
 
 <article
-  class:list={["project-card", `project-card-${variant}`]}
+  class:list={["project-card", `project-card-${variant}`, isContributed && "is-contributed"]}
   data-project-card
   data-index={index}
+  data-relation={relation}
   data-category={project.category}
   data-stars={stars}
   data-updated={Number.isFinite(updatedTimestamp) ? updatedTimestamp : 0}
@@ -60,12 +66,29 @@ const tags = project.tags?.length ? project.tags : project.techStack;
   <div class="content">
     <div class="topline">
       <span class="meta-group">
-        <span class:list={["status", project.status === "已归档" && "is-archived"]}>{project.status}</span>
+        {
+          isContributed && roleLabel ? (
+            <span class="contrib-role" title={`参与方式：${roleLabel}`}>
+              <Icon name="GitPullRequest" size={12} />
+              {roleLabel}
+            </span>
+          ) : (
+            <span class:list={["status", project.status === "已归档" && "is-archived"]}>{project.status}</span>
+          )
+        }
+        {
+          isContributed && contributions > 0 && (
+            <span class="repo-metric is-contrib" title={`在主仓库累计 ${contributions} 次提交`}>
+              <Icon name="GitCommitHorizontal" size={13} />
+              {contributions} 次提交
+            </span>
+          )
+        }
         {
           stars > 0 && (
             <span class="repo-metric" title={`${stars} Stars`}>
               <Icon name="Star" size={13} />
-              {stars}
+              {stars.toLocaleString("en-US")}
             </span>
           )
         }
@@ -73,7 +96,7 @@ const tags = project.tags?.length ? project.tags : project.techStack;
           variant === "page" && forks > 0 && (
             <span class="repo-metric" title={`${forks} Forks`}>
               <Icon name="GitFork" size={13} />
-              {forks}
+              {forks.toLocaleString("en-US")}
             </span>
           )
         }
@@ -101,11 +124,14 @@ const tags = project.tags?.length ? project.tags : project.techStack;
       </span>
     </div>
 
-    <h3>
-      <a href={targetHref} target={isExternal(targetHref) ? "_blank" : undefined} rel={isExternal(targetHref) ? "noreferrer" : undefined} tabindex="-1">
-        {project.name}
-      </a>
-    </h3>
+    <div class="title-row">
+      <h3>
+        <a href={targetHref} target={isExternal(targetHref) ? "_blank" : undefined} rel={isExternal(targetHref) ? "noreferrer" : undefined} tabindex="-1">
+          {project.name}
+        </a>
+      </h3>
+      {isContributed && repoFullName && <span class="repo-slug">{repoFullName}</span>}
+    </div>
     <p>{project.description}</p>
     <span class="stack">
       {project.techStack.map((item) => <span>{item}</span>)}
@@ -189,7 +215,7 @@ const tags = project.tags?.length ? project.tags : project.techStack;
   }
 
   .meta-group {
-    gap: 7px;
+    gap: 6px;
   }
 
   .status {
@@ -200,6 +226,19 @@ const tags = project.tags?.length ? project.tags : project.techStack;
 
   .status.is-archived {
     color: var(--muted);
+  }
+
+  .contrib-role {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    border: 1px solid var(--tag-border);
+    border-radius: 999px;
+    background: var(--blue-soft);
+    padding: 1px 8px;
+    color: var(--blue);
+    font-size: 0.72rem;
+    font-weight: 900;
   }
 
   .repo-metric {
@@ -216,6 +255,12 @@ const tags = project.tags?.length ? project.tags : project.techStack;
     font-variant-numeric: tabular-nums;
   }
 
+  .repo-metric.is-contrib {
+    border-color: color-mix(in srgb, var(--orange) 36%, var(--border-soft));
+    background: var(--orange-soft);
+    color: var(--orange);
+  }
+
   .repo-date {
     color: var(--muted);
     font-size: 0.72rem;
@@ -223,8 +268,16 @@ const tags = project.tags?.length ? project.tags : project.techStack;
     font-variant-numeric: tabular-nums;
   }
 
+  .title-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 6px 10px;
+    margin: 5px 0 7px;
+  }
+
   h3 {
-    margin: 4px 0 7px;
+    margin: 0;
     font-size: 1.08rem;
     line-height: 1.35;
   }
@@ -236,6 +289,13 @@ const tags = project.tags?.length ? project.tags : project.techStack;
   h3 a:hover,
   .project-media:hover + .content h3 a {
     color: var(--blue);
+  }
+
+  .repo-slug {
+    color: var(--muted);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.72rem;
+    font-weight: 700;
   }
 
   p {

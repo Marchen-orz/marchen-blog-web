@@ -23,7 +23,7 @@ const notes = (await getCollection("notes"))
   .filter((note) => note.data.visibility === "public")
   .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf())
   .slice(0, 3);
-const featuredProjects = projects.slice(0, 3);
+const featuredProjects = projects.slice(0, 4);
 const featuredTools = tools.slice(0, 3);
 const featuredFavorites = favorites.slice(0, 4);
 const learningItems = [

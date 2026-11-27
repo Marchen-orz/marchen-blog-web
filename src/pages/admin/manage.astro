@@ -216,7 +216,7 @@ if (!canManage) {
               };
 
               const shouldShowHomeBadge = (kind, item, index) => {
-                if (kind === "projects") return index < 3;
+                if (kind === "projects") return index < 4;
                 if (kind === "tools") return index < 3;
                 if (kind === "favorites") return index < 4;
                 return Boolean(item?.featured);
@@ -421,6 +421,7 @@ if (!canManage) {
 
                   const meta = document.createElement("span");
                   meta.className = "row-meta";
+                  if (item.relation === "contributed") meta.append(createBadge(item.role ?? "参与共建"));
                   meta.append(createBadge(item.category ?? "未分类"));
                   if (item.status) meta.append(createBadge(item.status));
                   if (shouldShowHomeBadge(kind, item, index)) meta.append(createHomeBadge());

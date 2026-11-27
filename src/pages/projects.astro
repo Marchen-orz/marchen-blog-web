@@ -8,6 +8,9 @@ export const prerender = false;
 
 const feed = await getProjects();
 const projects = feed.projects;
+const ownedProjects = projects.filter((p) => p.relation !== "contributed");
+const contributedProjects = projects.filter((p) => p.relation === "contributed");
+const totalContributions = contributedProjects.reduce((sum, p) => sum + (p.contributions ?? 0), 0);
 
 Astro.response.headers.set(
   "Cache-Control",
@@ -30,13 +33,13 @@ const syncedTimeLabel = feed.fetchedAt
   : "";
 ---
 
-<BaseLayout title="项目" description="Marchen 的 GitHub 开源项目、实验和有趣的小东西">
+<BaseLayout title="项目" description="Marchen 的 GitHub 个人开源项目与主要参与共建的开源仓库">
   <div class="page-shell page" data-projects-page>
     <section class="page-intro">
       <div>
         <p class="eyebrow">Projects</p>
         <h1>项目</h1>
-        <p>自动同步 GitHub 个人公开仓库，读取失败时自动切换本地兜底清单，保留每个想法从原型到成品的轨迹</p>
+        <p>自动同步 GitHub 个人公开仓库与主要参与共建的开源项目，读取失败时自动切换本地兜底清单，保留每个想法从原型到成品的轨迹</p>
       </div>
       <aside class="intro-note">
         <span>想到就动手试试</span>
@@ -52,9 +55,32 @@ const syncedTimeLabel = feed.fetchedAt
     </section>
 
     <section class="project-toolbar" aria-label="项目筛选与排序">
+      <div class="toolbar-row">
+        <div class="scope-pills" role="group" aria-label="按归属筛选">
+          <button class="scope-pill is-active" type="button" data-project-scope="all">
+            全部项目 <small>{projects.length}</small>
+          </button>
+          <button class="scope-pill" type="button" data-project-scope="owned">
+            <Icon name="FolderGit2" size={14} /> 个人原创 <small>{ownedProjects.length}</small>
+          </button>
+          {
+            contributedProjects.length > 0 && (
+              <button class="scope-pill" type="button" data-project-scope="contributed">
+                <Icon name="GitPullRequest" size={14} /> 参与共建 <small>{contributedProjects.length}</small>
+              </button>
+            )
+          }
+        </div>
+        <div class="sort-pills" role="group" aria-label="排序方式">
+          <button class="sort-pill is-active" type="button" data-project-sort="default">综合推荐</button>
+          <button class="sort-pill" type="button" data-project-sort="stars">最多 Star</button>
+          <button class="sort-pill" type="button" data-project-sort="updated">最近更新</button>
+        </div>
+      </div>
+
       <div class="filter-pills" role="group" aria-label="按分类筛选">
         <button class="filter-pill is-active" type="button" data-project-category="all">
-          全部 <small>{projects.length}</small>
+          全部分类 <small>{projects.length}</small>
         </button>
         {
           categories.map((category) => (
@@ -64,19 +90,48 @@ const syncedTimeLabel = feed.fetchedAt
           ))
         }
       </div>
-      <div class="sort-pills" role="group" aria-label="排序方式">
-        <button class="sort-pill is-active" type="button" data-project-sort="default">综合推荐</button>
-        <button class="sort-pill" type="button" data-project-sort="stars">最多 Star</button>
-        <button class="sort-pill" type="button" data-project-sort="updated">最近更新</button>
-      </div>
     </section>
 
     <section class="project-layout">
       <div class="project-list-wrap">
-        <div class="project-list" data-project-list>
-          {projects.map((project, index) => <ProjectCard project={project} variant="page" index={index} />)}
-        </div>
-        <p class="empty-filter" data-project-empty hidden>当前筛选条件下暂无匹配项目，点「全部」查看所有仓库。</p>
+        {
+          contributedProjects.length > 0 && (
+            <section class="project-group is-contributed-group" data-project-group="contributed">
+              <div class="group-header">
+                <div class="group-title">
+                  <span class="group-icon" aria-hidden="true"><Icon name="GitPullRequest" size={16} /></span>
+                  <h2>开源共建 &amp; 主要贡献</h2>
+                  <span class="group-count" data-group-count>{contributedProjects.length}</span>
+                  {
+                    totalContributions > 0 && (
+                      <span class="group-metric">累计 {totalContributions} 次提交</span>
+                    )
+                  }
+                </div>
+                <p>与主创合作开发或深度参与功能迭代的开源仓库</p>
+              </div>
+              <div class="project-list" data-project-list>
+                {contributedProjects.map((project, index) => <ProjectCard project={project} variant="page" index={index} />)}
+              </div>
+            </section>
+          )
+        }
+
+        <section class="project-group" data-project-group="owned">
+          <div class="group-header">
+            <div class="group-title">
+              <span class="group-icon" aria-hidden="true"><Icon name="FolderGit2" size={16} /></span>
+              <h2>个人原创仓库</h2>
+              <span class="group-count" data-group-count>{ownedProjects.length}</span>
+            </div>
+            <p>个人发起、设计并持续维护的工具与实验项目</p>
+          </div>
+          <div class="project-list" data-project-list>
+            {ownedProjects.map((project, index) => <ProjectCard project={project} variant="page" index={index} />)}
+          </div>
+        </section>
+
+        <p class="empty-filter" data-project-empty hidden>当前筛选条件下暂无匹配项目，点「全部项目」查看所有仓库。</p>
       </div>
 
       <aside class="project-rail">
@@ -89,6 +144,7 @@ const syncedTimeLabel = feed.fetchedAt
           <p class="sync-meta">
             来源：
             <a href={`https://github.com/${feed.owner}`} target="_blank" rel="noreferrer">@{feed.owner}</a>
+            {contributedProjects.length > 0 && <> + {contributedProjects.length} 个共建仓库</>}
             {syncedTimeLabel && <> · {syncedTimeLabel}</>}
           </p>
           {
@@ -105,9 +161,9 @@ const syncedTimeLabel = feed.fetchedAt
         <div class="rail-card">
           <h3><Icon name="BarChart3" size={16} /> 项目概览</h3>
           <dl>
-            <div><dt>开源仓库</dt><dd>{projects.length}</dd></div>
-            <div><dt>累计 Star</dt><dd>{feed.totalStars}</dd></div>
-            <div><dt>分类</dt><dd>{categories.length}</dd></div>
+            <div><dt>个人原创</dt><dd>{ownedProjects.length}</dd></div>
+            <div><dt>参与共建</dt><dd>{contributedProjects.length}</dd></div>
+            <div><dt>个人 Star</dt><dd>{feed.ownedStars.toLocaleString("en-US")}</dd></div>
             <div><dt>维护中</dt><dd>{activeCount}</dd></div>
           </dl>
         </div>
@@ -116,7 +172,7 @@ const syncedTimeLabel = feed.fetchedAt
           <h3><Icon name="Tags" size={16} /> 技术标签</h3>
           <div class="tag-cloud">
             {
-              techTags.slice(0, 14).map((tag) => (
+              techTags.slice(0, 16).map((tag) => (
                 <button type="button" class="tag-filter" data-project-tag={tag.toLowerCase()}>
                   {tag}
                 </button>
@@ -139,24 +195,45 @@ const syncedTimeLabel = feed.fetchedAt
       if (!(root instanceof HTMLElement) || root.dataset.ready === "true") return;
       root.dataset.ready = "true";
 
-      const list = root.querySelector("[data-project-list]");
+      const groups = Array.from(root.querySelectorAll("[data-project-group]")).filter(
+        (el): el is HTMLElement => el instanceof HTMLElement,
+      );
       const empty = root.querySelector("[data-project-empty]");
+      const scopeButtons = Array.from(root.querySelectorAll("[data-project-scope]"));
       const categoryButtons = Array.from(root.querySelectorAll("[data-project-category]"));
       const sortButtons = Array.from(root.querySelectorAll("[data-project-sort]"));
       const tagButtons = Array.from(root.querySelectorAll("[data-project-tag]"));
       const refreshButton = root.querySelector("[data-github-refresh]");
       const syncFeedback = root.querySelector("[data-sync-feedback]");
-      if (!(list instanceof HTMLElement)) return;
+      if (groups.length === 0) return;
 
-      const cards = Array.from(list.querySelectorAll("[data-project-card]")).filter(
-        (el): el is HTMLElement => el instanceof HTMLElement,
-      );
+      const groupEntries = groups
+        .map((group) => {
+          const list = group.querySelector("[data-project-list]");
+          if (!(list instanceof HTMLElement)) return null;
+          const cards = Array.from(list.querySelectorAll("[data-project-card]")).filter(
+            (el): el is HTMLElement => el instanceof HTMLElement,
+          );
+          const countEl = group.querySelector("[data-group-count]");
+          return {
+            group,
+            scope: group.dataset.projectGroup ?? "owned",
+            list,
+            cards,
+            countEl: countEl instanceof HTMLElement ? countEl : null,
+          };
+        })
+        .filter((entry): entry is NonNullable<typeof entry> => entry !== null);
 
+      let activeScope = "all";
       let activeCategory = "all";
       let activeTag = "";
       let activeSort = "default";
 
       const updateView = () => {
+        scopeButtons.forEach((btn) => {
+          btn.classList.toggle("is-active", btn instanceof HTMLElement && btn.dataset.projectScope === activeScope);
+        });
         categoryButtons.forEach((btn) => {
           btn.classList.toggle("is-active", btn instanceof HTMLElement && btn.dataset.projectCategory === activeCategory);
         });
@@ -167,32 +244,55 @@ const syncedTimeLabel = feed.fetchedAt
           btn.classList.toggle("is-active", btn instanceof HTMLElement && btn.dataset.projectTag === activeTag);
         });
 
-        const sorted = [...cards].sort((a, b) => {
-          if (activeSort === "stars") {
-            const diff = Number(b.dataset.stars ?? 0) - Number(a.dataset.stars ?? 0);
-            if (diff !== 0) return diff;
-          } else if (activeSort === "updated") {
-            const diff = Number(b.dataset.updated ?? 0) - Number(a.dataset.updated ?? 0);
-            if (diff !== 0) return diff;
-          }
-          return Number(a.dataset.index ?? 0) - Number(b.dataset.index ?? 0);
-        });
+        let totalVisible = 0;
 
-        let visibleCount = 0;
-        sorted.forEach((card) => {
-          const matchCategory = activeCategory === "all" || card.dataset.category === activeCategory;
-          const cardTags = (card.dataset.tags ?? "").split(",").filter(Boolean);
-          const matchTag = !activeTag || cardTags.includes(activeTag);
-          const visible = matchCategory && matchTag;
-          card.hidden = !visible;
-          if (visible) visibleCount += 1;
-          list.append(card);
+        groupEntries.forEach(({ group, scope, list, cards, countEl }) => {
+          const matchScope = activeScope === "all" || activeScope === scope;
+          const sorted = [...cards].sort((a, b) => {
+            if (activeSort === "stars") {
+              const diff = Number(b.dataset.stars ?? 0) - Number(a.dataset.stars ?? 0);
+              if (diff !== 0) return diff;
+            } else if (activeSort === "updated") {
+              const diff = Number(b.dataset.updated ?? 0) - Number(a.dataset.updated ?? 0);
+              if (diff !== 0) return diff;
+            }
+            return Number(a.dataset.index ?? 0) - Number(b.dataset.index ?? 0);
+          });
+
+          let groupVisible = 0;
+          sorted.forEach((card) => {
+            const matchCategory = activeCategory === "all" || card.dataset.category === activeCategory;
+            const cardTags = (card.dataset.tags ?? "").split(",").filter(Boolean);
+            const matchTag = !activeTag || cardTags.includes(activeTag);
+            const visible = matchScope && matchCategory && matchTag;
+            card.hidden = !visible;
+            if (visible) groupVisible += 1;
+            list.append(card);
+          });
+
+          group.hidden = groupVisible === 0;
+          if (countEl) {
+            countEl.textContent = String(groupVisible);
+          }
+          totalVisible += groupVisible;
         });
 
         if (empty instanceof HTMLElement) {
-          empty.hidden = visibleCount > 0;
+          empty.hidden = totalVisible > 0;
         }
       };
+
+      scopeButtons.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          if (!(btn instanceof HTMLElement)) return;
+          activeScope = btn.dataset.projectScope ?? "all";
+          if (activeScope === "all") {
+            activeCategory = "all";
+            activeTag = "";
+          }
+          updateView();
+        });
+      });
 
       categoryButtons.forEach((btn) => {
         btn.addEventListener("click", () => {
@@ -275,15 +375,21 @@ const syncedTimeLabel = feed.fetchedAt
   }
 
   .project-toolbar {
+    display: grid;
+    gap: 10px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--border-soft);
+  }
+
+  .toolbar-row {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
-    padding-bottom: 12px;
-    border-bottom: 1px solid var(--border-soft);
+    gap: 10px;
   }
 
+  .scope-pills,
   .filter-pills,
   .sort-pills {
     display: flex;
@@ -292,6 +398,7 @@ const syncedTimeLabel = feed.fetchedAt
     align-items: center;
   }
 
+  .scope-pill,
   .filter-pill,
   .sort-pill {
     display: inline-flex;
@@ -307,18 +414,26 @@ const syncedTimeLabel = feed.fetchedAt
     transition: border-color 160ms ease-out, background 160ms ease-out, color 160ms ease-out;
   }
 
+  .scope-pill {
+    padding: 6px 12px;
+    font-size: 0.83rem;
+  }
+
+  .scope-pill small,
   .filter-pill small {
     color: var(--muted);
     font-size: 0.72rem;
     font-weight: 900;
   }
 
+  .scope-pill:hover,
   .filter-pill:hover,
   .sort-pill:hover {
     border-color: var(--line-blue);
     color: var(--blue);
   }
 
+  .scope-pill.is-active,
   .filter-pill.is-active,
   .sort-pill.is-active {
     border-color: var(--blue);
@@ -326,6 +441,7 @@ const syncedTimeLabel = feed.fetchedAt
     color: var(--on-accent);
   }
 
+  .scope-pill.is-active small,
   .filter-pill.is-active small {
     color: inherit;
     opacity: 0.85;
@@ -340,7 +456,87 @@ const syncedTimeLabel = feed.fetchedAt
   }
 
   .project-list-wrap {
+    display: grid;
+    gap: 28px;
     min-width: 0;
+  }
+
+  .project-group {
+    display: grid;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .project-group[hidden] {
+    display: none;
+  }
+
+  .group-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 6px 14px;
+    padding-bottom: 8px;
+    border-bottom: 1px dashed var(--border);
+  }
+
+  .group-title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .group-icon {
+    display: inline-grid;
+    width: 28px;
+    height: 28px;
+    place-items: center;
+    border: 1px solid var(--tag-border);
+    border-radius: 7px;
+    background: var(--blue-soft);
+    color: var(--blue);
+  }
+
+  .group-header h2 {
+    margin: 0;
+    font-size: 1.05rem;
+    line-height: 1.3;
+  }
+
+  .group-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 22px;
+    height: 20px;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: var(--surface-strong);
+    border: 1px solid var(--border);
+    color: var(--ink-2);
+    font-size: 0.72rem;
+    font-weight: 900;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .group-metric {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    border-radius: 999px;
+    border: 1px solid color-mix(in srgb, var(--orange) 36%, var(--border-soft));
+    background: var(--orange-soft);
+    color: var(--orange);
+    font-size: 0.72rem;
+    font-weight: 900;
+  }
+
+  .group-header p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.82rem;
   }
 
   .project-list {
